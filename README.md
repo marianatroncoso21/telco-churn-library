@@ -5,7 +5,8 @@ predict which customers of a telecom company are going to leave (churn).
 
 The code is split into small pieces (preprocessors, features, models, metrics)
 and every piece follows a base class. To add a new piece you only write the
-class and add it to one list.
+class and add it to one list: `make_steps()` for preprocessors and features,
+`CANDIDATE_MODELS` for models and `DEFAULT_METRICS` for metrics.
 
 ## Dataset
 
@@ -16,8 +17,11 @@ dataset (IBM sample data, downloaded from Kaggle). It is saved in
 - 7,043 customers and 21 columns (contract, services, charges, etc.).
 - Target: `Churn` (Yes/No). About 26.5% of the customers churned, so the classes
   are imbalanced.
-- `TotalCharges` is stored as text and has 11 blank values, all of them for
-  customers with `tenure` = 0 (new customers that have not paid anything yet).
+- `TotalCharges` (total amount charged to the customer, roughly
+  `MonthlyCharges` × `tenure`) is stored as text, because 11 customers have a
+  blank value. All of them have `tenure` = 0 (new customers that have not been
+  charged anything yet), so we convert the column to numbers and fill those
+  blanks with 0 (`NumericConverter`).
 
 ## Project structure
 
@@ -51,20 +55,22 @@ CSV -> split_target -> train / test split -> preprocessors and features -> model
 ```
 
 1. `load_data` reads the CSV and `split_target` separates `X` from `y`
-   (`Churn` Yes/No becomes 1/0).
-2. `split_train_test` makes a stratified 80/20 split, so both sets keep the same
-   share of churners (about 26.5%).
-3. The preprocessors and features (`steps.py`) are applied in this order:
+   (`Churn` Yes/No becomes 1/0). Both are functions in `data.py`.
+2. `split_train_test` (also a function in `data.py`) makes a stratified 80/20
+   split, so both sets keep the same share of churners (about 26.5%).
+3. The preprocessors and features are classes that inherit from
+   `BaseTransformer`. `make_steps()` (a function in `steps.py`) creates them in
+   this order:
 
    | # | Step | What it does |
    |---|---|---|
    | 1 | `ColumnDropper` | drops `customerID` (it only identifies the customer) |
-   | 2 | `NumericConverter` | converts `TotalCharges` to numbers, blanks become 0 (those customers have `tenure` = 0, so they have not paid anything) |
+   | 2 | `NumericConverter` | converts `TotalCharges` to numbers, blanks become 0 (those customers have `tenure` = 0, so they have not been charged anything yet) |
    | 3 | `CategoryFlag` | `long_contract`: 1 if the contract is for one or two years |
    | 4 | `CategoryFlag` | `automatic_payment`: 1 if the customer pays by bank transfer or credit card |
    | 5 | `HasFamily` | `has_family`: 1 if the customer has a partner or dependents |
    | 6 | `NewCustomer` | `new_customer`: 1 if `tenure` is less than 12 months |
-   | 7 | `ServiceCounter` | `n_services`: number of services the customer has |
+   | 7 | `ServiceCounter` | `n_services`: how many of the 8 service columns (phone, multiple lines, online security, online backup, device protection, tech support, streaming TV, streaming movies) are "Yes" |
    | 8 | `DummyEncoder` | one 0/1 column per category, and drops the original text column |
    | 9 | `Scaler` | scales `tenure`, `MonthlyCharges` and `TotalCharges` |
 
@@ -77,14 +83,18 @@ CSV -> split_target -> train / test split -> preprocessors and features -> model
    the best F1 is chosen. The preprocessors and features are fitted inside every
    fold, only with the training part of that fold, so there is no data leakage.
 5. The chosen model is evaluated once on the test set with accuracy, precision,
-   recall, F1 and ROC AUC, and saved.
+   recall, F1 and ROC AUC, and saved. F1 is used to choose the model. The other
+   metrics describe it from different angles: how many churners it finds
+   (recall), how many of its alarms are right (precision) and how well it ranks
+   customers by risk (ROC AUC).
 
 ### Why F1
 
-Only about 26.5% of the customers churn. A model that says "no churn" for
-everybody would already have around 73.5% accuracy and would be useless. F1
-combines precision and recall of the churn class, so it only goes up if the
-model actually finds the customers that leave. For the same reason
+Only 26.5% of the customers churn (1,869 of 7,043), so 73.5% stay (5,174). A
+model that says "no churn" for everybody would be right with all the customers
+that stay, so it would already have 73.5% accuracy, but it would not find a
+single churner. F1 combines precision and recall of the churn class, so it only
+goes up if the model actually finds the customers that leave. For the same reason
 `LogisticRegressionModel` and `RandomForestModel` use
 `class_weight="balanced"`, which gives more weight to the churners during
 training.
@@ -137,7 +147,8 @@ With coverage:
 uv run pytest --cov=telco_churn_library
 ```
 
-The API tests are skipped if the model has not been trained yet.
+The API tests that make predictions are skipped if the model has not been
+trained yet.
 
 ### Train the model
 
@@ -200,7 +211,7 @@ And returns:
 ```
 
 `churn_probability` is the probability that the customer leaves, and `churn` is
-`true` when that probability is 0.5 or more. If a value is not valid (for
+`true` when that probability is higher than 0.5. If a value is not valid (for
 example `"Contract": "Weekly"`), the API returns an error 422 saying which
 field is wrong.
 
@@ -228,8 +239,10 @@ probabilities = pipeline.predict_proba(X_test)
 
 ## Results
 
-The split and the models use `random_state=42`, so running `scripts/train.py`
-again gives the same numbers.
+The split, the cross-validation folds, Random Forest and Gradient Boosting use
+`random_state=42` (Logistic Regression always gives the same result), so running
+`scripts/train.py` again on the same computer gives the same numbers (other
+computers can give slightly different numbers).
 
 Cross-validation F1 of each model (with its best hyperparameters):
 
@@ -253,8 +266,8 @@ customers it marks as churn, 53% really leave (precision).
 The accuracy (75.7%) is only a bit higher than the 73.5% of saying "no churn"
 to everybody. This is expected: because of `class_weight="balanced"`, the model
 prefers to catch more churners, even if it also marks some customers that
-stay. For the company, missing a customer that leaves is worse than contacting
-one that would have stayed.
+stay. We assume that, for the company, missing a customer that leaves is worse
+than contacting one that would have stayed.
 
 ## How to extend the library
 
@@ -270,8 +283,12 @@ one that would have stayed.
    `fit`, or an empty DataFrame in `fit`).
 5. Add it to the list in `make_steps()` (`steps.py`). Features go before
    `DummyEncoder` and `Scaler`.
-6. Add tests in `tests/test_preprocessors.py` or `tests/test_features.py`: one
-   with a small DataFrame and the expected values, and one for each edge case.
+6. Add tests in `tests/test_preprocessors.py` or `tests/test_features.py`:
+   - one test with a small DataFrame written by hand, checking that the output
+     has the exact expected values;
+   - one test for each edge case (for example an empty DataFrame, or `transform`
+     before `fit`), checking that the class raises the right error or still
+     returns the right result.
 
 For example (this class is not in the library):
 
@@ -305,8 +322,10 @@ class SeniorAlone(BaseTransformer):
    `estimator_class`, `default_params` and `param_grid` (the hyperparameters to
    try in the tuning).
 2. Add it to `CANDIDATE_MODELS` in `scripts/train.py`.
-3. If the model does not come from scikit-learn, inherit from `BaseModel` and
-   implement `fit`, `predict` and `predict_proba`.
+3. If the model does not come from scikit-learn, inherit from `BaseModel`,
+   implement `fit`, `predict` and `predict_proba`, and also give it a `name`, a
+   `param_grid` and a `params` dictionary, and accept its hyperparameters in the
+   constructor, because the tuner uses them.
 
 For example (this class is not in the library):
 
