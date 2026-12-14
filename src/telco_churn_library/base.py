@@ -4,7 +4,7 @@ import pandas as pd
 
 
 class BaseTransformer(metaclass=ABCMeta):
-    """Molde for every preprocessor and feature: must implement fit and transform."""
+    """Base class for every preprocessor and feature: must implement fit and transform."""
 
     @abstractmethod
     def fit(self, df: pd.DataFrame):
@@ -16,7 +16,7 @@ class BaseTransformer(metaclass=ABCMeta):
 
 
 class BaseModel(metaclass=ABCMeta):
-    """Molde for every model: must implement fit and predict."""
+    """Base class for every model: must implement fit, predict and predict_proba."""
 
     @abstractmethod
     def fit(self, X: pd.DataFrame, y: pd.Series):
@@ -24,4 +24,8 @@ class BaseModel(metaclass=ABCMeta):
 
     @abstractmethod
     def predict(self, X: pd.DataFrame):
+        pass
+
+    @abstractmethod
+    def predict_proba(self, X: pd.DataFrame):
         pass
