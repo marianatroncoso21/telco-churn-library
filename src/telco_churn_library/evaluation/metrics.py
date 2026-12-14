@@ -1,20 +1,18 @@
-""" Metrics to evaluate the model.
+"""Metrics to evaluate the model.
 
 To add a metric, create a child class of BaseMetric with a name and a compute() method.
-Set uses_proba = True if it needs probabilites."""
-
+Set uses_proba = True if it needs probabilities."""
 
 from abc import ABCMeta, abstractmethod
 
 import numpy as np
-from sklearn.metrics import(
+from sklearn.metrics import (
     accuracy_score,
     f1_score,
     precision_score,
     recall_score,
     roc_auc_score,
 )
-
 
 
 class BaseMetric(metaclass=ABCMeta):
@@ -45,6 +43,7 @@ class Precision(BaseMetric):
 
     def compute(self, y_true, y_score):
         return float(precision_score(y_true, y_score, zero_division=0))
+
 
 class F1(BaseMetric):
     name = "f1"

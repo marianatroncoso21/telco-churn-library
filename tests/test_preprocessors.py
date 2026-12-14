@@ -5,7 +5,7 @@ from telco_churn_library.preprocessing.preprocessors import (
     ColumnDropper,
     DummyEncoder,
     NumericConverter,
-    Scaler
+    Scaler,
 )
 
 

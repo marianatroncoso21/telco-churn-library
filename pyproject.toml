@@ -1,7 +1,7 @@
 [project]
 name = "telco-churn-library"
 version = "0.1.0"
-description = "Add your description here"
+description = "Library to predict customer churn on the Telco dataset"
 readme = "README.md"
 authors = [
     { name = "Mariana Troncoso", email = "70819289+marianatroncoso21@users.noreply.github.com" }
