@@ -1,5 +1,4 @@
-""" Loading raw data and spliting it for train and test sets"""
-
+"""Loading raw data and splitting it for train and test sets"""
 
 from pathlib import Path
 
