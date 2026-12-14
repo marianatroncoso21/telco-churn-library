@@ -35,16 +35,6 @@ class NumericConverter(BaseTransformer):
         return new_df
 
 
-def encode_target(df: pd.DataFrame, column: str = "Churn") -> pd.DataFrame:
-    """Converts the target column from Yes/No to 1/0."""
-    new_df = df.copy()
-    encoded = new_df[column].map({"Yes": 1, "No": 0})
-    if encoded.isna().any():
-        raise ValueError(f"Column {column} must only contain 'Yes' or 'No'")
-    new_df[column] = encoded
-    return new_df
-
-
 class DummyEncoder(BaseTransformer):
     """Creates one 0/1 column per category learned in fit and drops the original column."""
 

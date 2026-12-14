@@ -4,7 +4,6 @@ Run from the root of the repository:
 
     uv run python scripts/train.py"""
 
-
 import json
 from pathlib import Path
 
@@ -19,16 +18,18 @@ from telco_churn_library.models.sklearn_models import (
 )
 from telco_churn_library.models.tuning import HyperparameterTuner
 from telco_churn_library.pipeline import ChurnPipeline
-
-# TODO (MARIANA): REEMPLAZAR CON LOS PREPROCESADORES Y FEATURES REALES
-from telco_churn_library.placeholder import make_placeholder_steps
+from telco_churn_library.steps import make_steps
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA_PATH = ROOT / "data" / "telco_churn.csv"
 MODEL_PATH = ROOT / "models" / "churn_pipeline.joblib"
 METRICS_PATH = ROOT / "models" / "metrics.json"
 
-CANDIDATE_MODELS = [LogisticRegressionModel(),RandomForestModel(), GradientBoostingModel()]
+CANDIDATE_MODELS = [
+    LogisticRegressionModel(),
+    RandomForestModel(),
+    GradientBoostingModel(),
+]
 
 
 def main() -> None:
@@ -37,7 +38,7 @@ def main() -> None:
     X_train, X_test, y_train, y_test = split_train_test(X, y)
 
     # 2. Preprocessing and features (fitted on the training data only)
-    pipeline = ChurnPipeline(steps=make_placeholder_steps())
+    pipeline = ChurnPipeline(steps=make_steps())
     X_train_transformed = pipeline.fit_transform(X_train)
 
     # 3. Hyperparameter tuning of every candidate model with cross-validation
@@ -45,7 +46,9 @@ def main() -> None:
     results = []
     for model in CANDIDATE_MODELS:
         result = tuner.tune(model, X_train_transformed, y_train)
-        print(f"{model.name}: CV F1 = {result.best_score:.3f} params = {result.best_params}")
+        print(
+            f"{model.name}: CV F1 = {result.best_score:.3f} params = {result.best_params}"
+        )
         results.append(result)
 
     # 4. Keep the best model
@@ -70,7 +73,7 @@ def main() -> None:
                 "test_metrics": test_metrics,
             },
             indent=2,
-            default=str
+            default=str,
         )
     )
     print(f"\nPipeline saved to {MODEL_PATH.relative_to(ROOT)}")

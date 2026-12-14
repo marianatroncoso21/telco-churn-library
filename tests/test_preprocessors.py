@@ -5,8 +5,7 @@ from telco_churn_library.preprocessing.preprocessors import (
     ColumnDropper,
     DummyEncoder,
     NumericConverter,
-    Scaler,
-    encode_target,
+    Scaler
 )
 
 
@@ -31,18 +30,6 @@ def test_numeric_converter_converts_text_and_fills_blanks():
     converter.fit(df)
     result = converter.transform(df)
     assert list(result["TotalCharges"]) == [0.0, 100.5]
-
-
-def test_encode_target_converts_yes_no():
-    df = pd.DataFrame({"Churn": ["Yes", "No"]})
-    result = encode_target(df)
-    assert list(result["Churn"]) == [1, 0]
-
-
-def test_encode_target_invalid_value_raises_error():
-    df = pd.DataFrame({"Churn": ["Yes", "Maybe"]})
-    with pytest.raises(ValueError):
-        encode_target(df)
 
 
 def test_dummy_encoder_creates_columns_and_drops_original():
