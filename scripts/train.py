@@ -17,7 +17,6 @@ from telco_churn_library.models.sklearn_models import (
     RandomForestModel,
 )
 from telco_churn_library.models.tuning import HyperparameterTuner
-from telco_churn_library.pipeline import ChurnPipeline
 from telco_churn_library.steps import make_steps
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -38,14 +37,13 @@ def main() -> None:
     X_train, X_test, y_train, y_test = split_train_test(X, y)
 
     # 2. Preprocessing and features (fitted on the training data only)
-    pipeline = ChurnPipeline(steps=make_steps())
-    X_train_transformed = pipeline.fit_transform(X_train)
+    steps = make_steps()
 
     # 3. Hyperparameter tuning of every candidate model with cross-validation
-    tuner = HyperparameterTuner(scoring="f1", cv=5)
+    tuner = HyperparameterTuner(cv=5)
     results = []
     for model in CANDIDATE_MODELS:
-        result = tuner.tune(model, X_train_transformed, y_train)
+        result = tuner.tune(model, steps, X_train, y_train)
         print(
             f"{model.name}: CV F1 = {result.best_score:.3f} params = {result.best_params}"
         )
@@ -53,8 +51,8 @@ def main() -> None:
 
     # 4. Keep the best model
     best = max(results, key=lambda result: result.best_score)
-    pipeline.model = best.model
-    print(f"\nBest Model: {best.model.name}")
+    pipeline = best.pipeline
+    print(f"\nBest Model: {pipeline.model.name}")
 
     # 5. Evaluate on the test set, never seen during training or tuning
     test_metrics = Evaluator().evaluate(pipeline, X_test, y_test)
@@ -67,7 +65,7 @@ def main() -> None:
     METRICS_PATH.write_text(
         json.dumps(
             {
-                "model": best.model.name,
+                "model": pipeline.model.name,
                 "best_params": best.best_params,
                 "cv_f1": best.best_score,
                 "test_metrics": test_metrics,

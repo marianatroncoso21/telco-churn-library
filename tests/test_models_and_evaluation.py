@@ -8,7 +8,7 @@ from telco_churn_library.base import BaseTransformer
 from telco_churn_library.data import split_target
 from telco_churn_library.evaluation.evaluator import Evaluator
 from telco_churn_library.evaluation.metrics import F1, Accuracy, Recall, RocAuc
-from telco_churn_library.models.sklearn_models import(
+from telco_churn_library.models.sklearn_models import (
     LogisticRegressionModel,
     RandomForestModel,
 )
@@ -67,9 +67,9 @@ def test_model_params_override_defaults():
 
 def test_tuner_returns_fitted_model_with_params_from_grid(toy_data):
     X, y = toy_data
-    result = HyperparameterTuner(cv=3).tune(LogisticRegressionModel(), X, y)
+    result = HyperparameterTuner(cv=3).tune(LogisticRegressionModel(), [AddOne()], X, y)
     assert result.best_params["alpha"] in LogisticRegressionModel.param_grid["alpha"]
-    assert result.model.predict(X).shape == (100,)
+    assert result.pipeline.predict(X).shape == (100,)
 
 
 def test_metrics_on_known_values():
